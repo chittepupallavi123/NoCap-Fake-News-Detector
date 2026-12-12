@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {formatReport} from './public/report-format.js';
+test('reference contradiction shows correction and counts',()=>{const r=formatReport({verdict:'Contradicted by reference evidence',method:'Event and date comparison',claim:'X in 1950',references:[{url:'https://example.org',excerpt:'X in 1947'}]});assert.equal(r.statement,'FALSE — X in 1947.');assert.equal(r.counts.contradicting,1)});
+test('headlines never become confirmed evidence',()=>{const r=formatReport({verdict:'Reported by multiple sources',evidence:{supporting:[{url:'https://example.org'}]}});assert.equal(r.verdict,'UNVERIFIED');assert.equal(r.counts.inconclusive,1)});
