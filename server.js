@@ -8,8 +8,11 @@ import rateLimit from 'express-rate-limit';
 import { assess, rankNews } from './verify.js';
 import { searchReference } from './reference.js';
 import { searchWikipedia } from './wikipedia.js';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
 
 // Middleware
@@ -21,7 +24,14 @@ app.use('/api', rateLimit({
     limit: 60
 }));
 
-app.use(express.static('public'));
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const publicDir = path.join(__dirname, 'public');
+
+app.use(express.static(publicDir));
+
+app.get('/', (req, res) => {
+    res.sendFile(path.join(publicDir, 'index.html'));
+});
 
 // MongoDB connection
 try {
