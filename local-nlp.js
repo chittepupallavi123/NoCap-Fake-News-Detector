@@ -19,7 +19,24 @@ export async function enrich(
     if (!refs.length) {
         return r;
     }
+console.log("CLAIM:", claim);
 
+for (const ref of refs) {
+    console.log("SOURCE:", ref.title);
+
+    const sentences = ref.excerpt.split(
+        /(?<=[.!?])\s+/
+    );
+
+    const relevant = sentences.filter(
+        sentence => /independen|1947|1950/i.test(sentence)
+    );
+
+    console.log(
+        "RELEVANT EVIDENCE:",
+        relevant.slice(0, 5)
+    );
+}
     const baseUrl = (
         process.env.NLP_SERVICE_URL ||
         'http://127.0.0.1:8001'
