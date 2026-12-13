@@ -1,9 +1,31 @@
 
 import { parseEvent } from './factual.js';
 
-export async function searchWikipedia(claim) {
-    const base = 'https://en.wikipedia.org/w/api.php';
+const base = 'https://en.wikipedia.org/w/api.php';
 
+async function request(params) {
+    const response = await fetch(
+        base + '?' + new URLSearchParams({
+            ...params,
+            format: 'json'
+        }),
+        {
+            signal: AbortSignal.timeout(10000),
+            headers: {
+                'User-Agent':
+                    'NoCapStudentProject/6.0 (educational project)'
+            }
+        }
+    );
+
+    if (!response.ok) {
+        throw new Error('Wikipedia unavailable');
+    }
+
+    return response.json();
+}
+
+export async function searchWikipedia(claim) {
     const parsed = parseEvent(claim);
 
     const query = parsed
@@ -14,38 +36,50 @@ export async function searchWikipedia(claim) {
         }`
         : claim;
 
-    const params = new URLSearchParams({
+    const data = await request({
         action: 'query',
         generator: 'search',
         gsrsearch: query,
-        gsrlimit: '10',
+        gsrlimit: '8',
         prop: 'extracts|info',
+        exintro: '1',
         explaintext: '1',
         exlimit: 'max',
-        inprop: 'url',
-        format: 'json'
+        inprop: 'url'
     });
 
-    const response = await fetch(
-        base + '?' + params,
-        {
-            signal: AbortSignal.timeout(15000),
-            headers: {
-                'User-Agent':
-                    'NoCapStudentProject/5.0 (educational project)'
-            }
-        }
-    );
+    const pages = Object.values(data.query?.pages || {});
 
-    if (!response.ok) {
-        throw new Error('Wikipedia unavailable');
+    if (parsed) {
+        try {
+            const direct = await request({
+                action: 'query',
+                titles: parsed.entity,
+                redirects: '1',
+                prop: 'extracts|info',
+                explaintext: '1',
+                inprop: 'url'
+            });
+
+            pages.unshift(
+                ...Object.values(direct.query?.pages || {})
+            );
+        } catch (error) {
+            console.error(error.message);
+        }
     }
 
-    const data = await response.json();
+    const seen = new Set();
 
-    return Object.values(data.query?.pages || {})
-        .filter(p => p.extract && p.fullurl)
-        .sort((a, b) => a.index - b.index)
+    return pages
+        .filter(p => {
+            if (!p.extract || !p.fullurl || seen.has(p.pageid)) {
+                return false;
+            }
+
+            seen.add(p.pageid);
+            return true;
+        })
         .map(p => ({
             title: p.title,
             publisher: 'Wikipedia',
