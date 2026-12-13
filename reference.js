@@ -1,7 +1,7 @@
 // Narrow structured verification: country independence and person birth dates.
 const endpoint='https://www.wikidata.org/w/api.php';
 export function parseClaim(claim){
- const m=claim.trim().match(/^([\p{L} .'-]+?) (?:gained|achieved|declared) independence (?:on |in )?(\d{1,2} [A-Za-z]+ \d{4}|[A-Za-z]+ \d{1,2},? \d{4}|\d{4})[.!]?$/u);
+ const m=claim.trim().match(/^([\p{L} .'-]+?) (?:got|gained|obtained|achieved|attained|declared) independence (?:on |in )?(\d{1,2} [A-Za-z]+ \d{4}|[A-Za-z]+ \d{1,2},? \d{4}|\d{4})[.!]?$/u);
  if(!m)return null; const raw=m[2]; const date=/^\d{4}$/.test(raw)?raw:new Date(raw+' UTC').toISOString().slice(0,10); return {entity:m[1].trim(),date};
 }
 export function evaluateReference(claim,record){
